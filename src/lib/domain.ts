@@ -53,10 +53,18 @@ export function dailySummary(data: Data, date: string) {
   // Imported daily energy already includes workouts; never add workout calories again.
   // Do not combine a partial HealthKit total with manual energy for the same day.
   const source = health ?? manual;
-  const value = (key: string) => source?.[key] == null ? null : Number(source[key]);
+  const value = (key: string) => {
+    if(source?.[key] == null || source[key] === "")return null;
+    const n=Number(source[key]);return Number.isFinite(n)?n:null;
+  };
   const intake = food.reduce((sum,r) => sum + Number(r.calories), 0);
   const protein = food.reduce((sum,r) => sum + Number(r.protein), 0);
-  return { intake, protein, ...energyBalance(intake,value("active_kcal"),value("resting_kcal")),
+  const active=value("active_kcal"),resting=value("resting_kcal");
+  const balance=energyBalance(intake,active,resting);
+  return { intake, protein, active, resting, intakeRecorded:food.length>0,
+    ...balance, deficit:food.length?balance.deficit:null,
+    syncedAt:health?.synced_at == null?null:String(health.synced_at),
+    timezone:health?.timezone == null?null:String(health.timezone),
     source: health ? "Apple Health" : manual ? "手动" : "尚无消耗数据",
     steps: health?.steps ?? null };
 }
@@ -75,3 +83,20 @@ export const defaultPlans = [
   { day_of_week: 6, name: "全身力量 A", exercises: "坐姿推胸/自由卧推 4×8\n高位下拉 4×8\n坐姿推肩 4×8\n腿举 4×8" },
   { day_of_week: 0, name: "有氧爬坡", exercises: "按个人耐受调整，轻松恢复" }
 ];
+
+// Display only: preserve full-precision stored values and calculation inputs.
+export function displayInteger(value:unknown):string {
+  if(value==null || value==="" || typeof value==="boolean")return "—";
+  const number=typeof value==="number"?value:typeof value==="string"?Number(value):NaN;
+  if(!Number.isFinite(number))return "—";
+  return String(Math.round(number)||0);
+}
+// Calendar dates, independent of the browser timezone or daylight-saving changes.
+export function recentDates(end:string,count:number):string[] {
+  dateSchema.parse(end);
+  if(!Number.isInteger(count)||count<1||count>90)throw new Error("Date range must be 1–90 days");
+  const date=new Date(end+"T12:00:00Z");
+  return Array.from({length:count},(_,i)=>{
+    const d=new Date(date);d.setUTCDate(d.getUTCDate()-i);return d.toISOString().slice(0,10);
+  });
+}

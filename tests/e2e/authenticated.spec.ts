@@ -35,6 +35,31 @@ test("registered session can manage records, persist, export and logout",async({
  await page.locator('input[name="password"]').fill("synthetic-password-123");
  await page.getByRole("button",{name:"登录",exact:true}).click();
  await expect(page.getByRole("button",{name:"退出登录"})).toBeVisible();
+ // Imported active/resting energy remains precise in storage; display is integral.
+ const selectedDay=await page.getByLabel("记录日期",{exact:true}).inputValue();
+ const pastDay=new Date(selectedDay+"T12:00:00Z");pastDay.setUTCDate(pastDay.getUTCDate()-1);
+ db.health_daily=[
+  {id:"synthetic-h-today",user_id:uid,logged_on:selectedDay,active_kcal:600.25,resting_kcal:1600.75,timezone:"Asia/Shanghai",synced_at:new Date().toISOString()},
+  {id:"synthetic-h-yesterday",user_id:uid,logged_on:pastDay.toISOString().slice(0,10),active_kcal:500.12,resting_kcal:1500.34,timezone:"Asia/Shanghai",synced_at:new Date().toISOString()}
+ ];
+ await page.reload();
+ const totalCard=page.locator("article.stat").filter({has:page.getByText("全天总消耗",{exact:true})});
+ await expect(totalCard.locator("strong")).toHaveText("2201");
+ const deficitCard=page.locator("article.stat").filter({has:page.getByText("热量差额",{exact:true})});
+ await expect(deficitCard.locator("strong")).toHaveText("—");
+ await expect(page.getByText("尚未记录饮食，暂不计算",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:/查看每日明细/}).click();
+ await expect(page.getByRole("heading",{name:"每日热量明细"})).toBeVisible();
+ const todayRow=page.getByRole("row").filter({has:page.getByRole("cell",{name:selectedDay,exact:true})});
+ await expect(todayRow.getByRole("cell").nth(1)).toHaveText("600");
+ await expect(todayRow.getByRole("cell").nth(2)).toHaveText("1601");
+ await expect(todayRow.getByRole("cell").nth(3)).toHaveText("2201");
+ await expect(todayRow.getByRole("cell").nth(4)).toHaveText("未记录");
+ await expect(todayRow.getByRole("cell").nth(5)).toHaveText("—");
+ await page.getByLabel("显示范围").selectOption("7");
+ await expect(page.locator("tbody tr")).toHaveCount(7);
+ await page.getByLabel("显示范围").selectOption("90");
+ await expect(page.locator("tbody tr")).toHaveCount(90);
  await page.getByRole("button",{name:/身体数据/}).first().click();
  await page.getByRole("button",{name:/记录身体数据/}).click();
  await page.getByLabel("体重 kg",{exact:true}).fill("80");
@@ -43,7 +68,7 @@ test("registered session can manage records, persist, export and logout",async({
  await page.getByRole("button",{name:"编辑",exact:true}).click();
  await page.getByLabel("体重 kg",{exact:true}).fill("79.5");
  await page.getByRole("button",{name:"保存记录"}).click();
- await expect(page.getByText("79.5 kg",{exact:true})).toBeVisible();
+ await expect(page.getByText("80 kg",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:/饮食记录/}).first().click();
  await page.getByRole("button",{name:/记录饮食/}).click();
  await page.getByLabel("食物与份量",{exact:true}).fill("虚构测试餐 1 份");

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { displayInteger as fmt } from "../lib/domain";
 import { supabase } from "../lib/supabase";
 import { MAX_PHOTO_BYTES, mealEstimateSchema, personalMeal } from "../lib/meal-photo";
 import type { MealEstimate } from "../lib/meal-photo";
@@ -78,7 +79,7 @@ export default function PhotoMeal({onUse}:Props) {
   {estimate&&personal&&<div className="photo-result">
    <h3>你的这一份（按 {diners} 人均分）</h3>
    <p>{estimate.dishes.map(d=>d.name).join("、")}</p>
-   <p><strong>约 {personal.calories} kcal</strong> · 蛋白质 {personal.protein} g · 碳水 {personal.carbs} g · 脂肪 {personal.fat} g</p>
+   <p><strong>约 {fmt(personal.calories)} kcal</strong> · 蛋白质 {fmt(personal.protein)} g · 碳水 {fmt(personal.carbs)} g · 脂肪 {fmt(personal.fat)} g</p>
    <p className="muted">{estimate.uncertainty}</p>
    <button type="button" className="primary" onClick={()=>onUse(personal)}>填入记录，检查后保存</button>
    <p className="muted">尚未保存。调整分食人数会重新计算你的份额，无需再次调用模型。</p>
