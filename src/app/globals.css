@@ -12,3 +12,10 @@
 .goal-card dd small{font-size:12px;color:var(--muted)}.goal-card .goal-difference{color:var(--green);font-weight:600;margin:16px 0 4px}
 .goal-card p{font-size:12px;margin-bottom:0}.goal-footnote{margin:16px 0 0;font-size:12px}
 @media(max-width:900px){.goal-grid{grid-template-columns:1fr}.goal-card dl{max-width:380px}}
+
+.stat strong{font-size:clamp(25px,3vw,33px);overflow-wrap:anywhere}
+.history-range{display:flex;align-items:center;gap:10px;white-space:nowrap}.history-range select{width:auto;margin:0}
+.energy-components{display:grid;grid-template-columns:1fr 1fr;gap:16px}.energy-components p{display:flex;flex-direction:column;margin:0}
+.energy-components span{font-size:13px;color:var(--muted)}.energy-components strong{font-size:25px;font-weight:500}.energy-components small{font-size:12px}
+.energy-breakdown>.muted{font-size:12px;margin:14px 0 0}
+@media(max-width:700px){.energy-components{grid-template-columns:1fr}.history-range{width:100%;justify-content:space-between}}

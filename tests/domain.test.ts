@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { schemas, emptyData, dailySummary, energyBalance, localDate, dayOfWeek, weightTrend, defaultPlans } from "../src/lib/domain";
+import { demoData } from "../src/lib/demo";
+import { describe, it, expect, vi } from "vitest";
+import { displayInteger,recentDates,schemas, emptyData, dailySummary, energyBalance, localDate, dayOfWeek, weightTrend, defaultPlans } from "../src/lib/domain";
 describe("energy accounting",()=>{
  it("does not add workout calories twice",()=>{
   const d=emptyData();
@@ -45,4 +46,42 @@ describe("measurement provenance",()=>{
   d.body_measurements=[{id:"m",logged_on:"2026-01-01",weight_kg:78}];
   expect(weightTrend(d)).toEqual([{date:"2026-01-01",weight:78}]);
  });
+});
+
+describe("daily display and calendar history",()=>{
+ it("shows daily components without counting workout energy twice or mixing partial sources",()=>{
+  const d=emptyData();
+  d.health_daily=[{id:"h",logged_on:"2026-01-01",active_kcal:600.123,resting_kcal:1600.456,synced_at:"2026-01-01T15:00:00Z",timezone:"Asia/Shanghai"}];
+  d.workout_logs=[{id:"w",logged_on:"2026-01-01",calories:400}];
+  expect(dailySummary(d,"2026-01-01")).toMatchObject({active:600.123,resting:1600.456,expenditure:expect.closeTo(2200.579,8),intakeRecorded:false,deficit:null,timezone:"Asia/Shanghai"});
+  d.food_entries=[{id:"f",logged_on:"2026-01-01",calories:0,protein:0}];
+  expect(dailySummary(d,"2026-01-01")).toMatchObject({intakeRecorded:true,deficit:expect.closeTo(2200.579,8)});
+  d.health_daily[0].resting_kcal=null;
+  d.daily_energy=[{id:"m",logged_on:"2026-01-01",active_kcal:500,resting_kcal:1700}];
+  expect(dailySummary(d,"2026-01-01")).toMatchObject({active:600.123,resting:null,expenditure:null,deficit:null});
+ });
+ it("rounds display values while retaining precision, explicit zero and missing values",()=>{
+  for(const [value,expected] of [[1234.56789,"1235"],[68.6,"69"],[0,"0"],[-0.1,"0"],[null,"—"],["","—"],[NaN,"—"],[Infinity,"—"],["600.8","601"]] as const)
+   expect(displayInteger(value)).toBe(expected);
+  const d=emptyData();d.body_measurements=[{id:"m",logged_on:"2026-01-01",weight_kg:68.56789}];
+  expect(weightTrend(d)[0].weight).toBe(68.56789);
+ });
+ it("keeps history on calendar days across year/leap-day/DST boundaries",()=>{
+  expect(recentDates("2026-01-01",3)).toEqual(["2026-01-01","2025-12-31","2025-12-30"]);
+  expect(recentDates("2024-03-01",2)).toEqual(["2024-03-01","2024-02-29"]);
+  expect(recentDates("2026-03-09",3)).toEqual(["2026-03-09","2026-03-08","2026-03-07"]);
+  expect(recentDates("2026-11-29",90)).toHaveLength(90);
+  expect(()=>recentDates("2026-02-30",7)).toThrow();
+ });
+});
+
+it("keeps demo data on the profile day when Shanghai is already tomorrow",()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date("2026-11-29T16:30:00Z"));
+ try {
+  const demo=demoData(),day=localDate(new Date(),String(demo.profiles[0].timezone));
+  expect(day).toBe("2026-11-30");
+  expect(demo.food_entries[0].logged_on).toBe(day);
+  expect(dailySummary(demo,day)).toMatchObject({intake:520,active:450,resting:1500});
+  expect(demo.body_measurements.at(-1)?.logged_on).toBe(day);
+ }finally{vi.useRealTimers();}
 });
