@@ -72,6 +72,7 @@ struct HybridHome:View {
      TrackerWeb(site:site,state:state,api:api,health:health).id(state.reload)
     } else {ContentUnavailableView("请配置网页地址",systemImage:"network",description:Text("在本地 Config.xcconfig 中填写 WebAppURL 后重新编译。"))}
    }
+   .overlay {if site != nil && state.loading {ProgressView("正在加载网页…").padding().background(.regularMaterial,in:RoundedRectangle(cornerRadius:12)).allowsHitTesting(false)}}
    .navigationTitle("Fitness Tracker").navigationBarTitleDisplayMode(.inline)
    .toolbar {
     ToolbarItem(placement:.topBarLeading){Button {state.clear(api:api,health:health);state.status="";state.reload+=1} label:{Image(systemName:"arrow.clockwise")}.accessibilityLabel("刷新网页")}
@@ -182,6 +183,9 @@ struct TrackerWeb:UIViewRepresentable {
   }
   func webView(_ webView:WKWebView,didFailProvisionalNavigation navigation:WKNavigation!,withError error:Error){
    parent.state.loading=false;parent.state.status="网页加载失败，请检查网络并点击左上角刷新。"
+  }
+  func webView(_ webView:WKWebView,didFail navigation:WKNavigation!,withError error:Error){
+   parent.state.loading=false;parent.state.status="网页连接中断，请点击左上角刷新。"
   }
   func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping(WKNavigationActionPolicy)->Void){
    guard let url=action.request.url else{decisionHandler(.cancel);return}
