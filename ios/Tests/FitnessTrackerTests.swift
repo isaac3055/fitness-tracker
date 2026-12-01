@@ -1,6 +1,16 @@
 import XCTest
 @testable import FitnessTracker
 final class FitnessTrackerTests: XCTestCase {
+ func testWebOriginRejectsUntrustedFramesAndPorts() throws {
+  let base=try XCTUnwrap(URL(string:"https://fitness.example.invalid"))
+  XCTAssertTrue(WebOrigin.allows(URL(string:"https://fitness.example.invalid/path?x=1"),base:base))
+  XCTAssertFalse(WebOrigin.allows(URL(string:"http://fitness.example.invalid"),base:base))
+  XCTAssertFalse(WebOrigin.allows(URL(string:"https://fitness.example.invalid.attacker.invalid"),base:base))
+  XCTAssertFalse(WebOrigin.allows(URL(string:"https://fitness.example.invalid:444"),base:base))
+  XCTAssertFalse(WebOrigin.allows(URL(string:"file:///etc/passwd"),base:base))
+  XCTAssertFalse(WebOrigin.allows(nil,base:base))
+ }
+
  func testMissingEnergyIsUnknown() {
   XCTAssertNil(EnergyTotal(intake:1800,active:nil,resting:1600).deficit)
  }

@@ -11,6 +11,8 @@
 <key>LSRequiresIPhoneOS</key><true/>
 <key>UILaunchScreen</key><dict/>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+<key>NSCameraUsageDescription</key><string>经你选择，拍摄餐食照片用于饮食估算。</string>
+<key>NSPhotoLibraryUsageDescription</key><string>经你选择，读取餐食照片用于饮食估算。</string>
 <key>NSHealthShareUsageDescription</key><string>经你授权后，将能量、步数、运动、心率和身体测量同步至你自己的 Fitness Tracker 账号。</string>
 <key>SupabaseURL</key><string>$(SUPABASE_URL)</string>
 <key>SupabaseAnonKey</key><string>$(SUPABASE_ANON_KEY)</string>
