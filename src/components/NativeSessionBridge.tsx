@@ -11,7 +11,7 @@ export default function NativeSessionBridge() {
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{revision++;if(alive)send(session);});
   const initial=revision;
   void supabase.auth.getSession().then(({data,error})=>{if(alive&&revision===initial)send(error?null:data.session);});
-  const refresh=()=>{void supabase!.auth.getSession().then(({data,error})=>{if(alive)send(error?null:data.session);});};
+  const refresh=()=>{const ticket=++revision;void supabase!.auth.getSession().then(({data,error})=>{if(alive&&revision===ticket)send(error?null:data.session);});};
   window.addEventListener("fitness-native-ready",refresh);
   return ()=>{alive=false;subscription.unsubscribe();window.removeEventListener("fitness-native-ready",refresh);};
  },[]);

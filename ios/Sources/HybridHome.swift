@@ -94,6 +94,7 @@ struct HybridHealthPanel:View {
  @State private var message=""
  private var uid:String {state.verifiedID ?? ""}
  private var consent:Binding<Bool> {Binding(get:{state.enabled(uid)},set:{value in
+  state.objectWillChange.send()
   UserDefaults.standard.set(value,forKey:state.consentKey(uid))
   if !value {health.stop()}
  })}
