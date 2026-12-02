@@ -187,3 +187,32 @@ footer{color:#8A91A2;font-size:9px;margin-top:24px}
  .page-settings .panel{padding:20px 18px}
  .modal{padding:20px}.modal h2{font-size:19px}.auth-card h1{font-size:36px}
 }
+
+/* Final proportions checked against real desktop and mobile renders. */
+@media(min-width:1101px){
+ .sidebar{width:270px}.brand>span{font-size:32px}.nav-item{font-size:20px}
+ .page-heading h1{font-size:54px}.panel h2{font-size:25px}
+ .body-current strong{font-size:36px}.stat strong{font-size:34px}
+}
+.brand>span{display:block;line-height:1.04}
+.body-chart{max-height:none}
+.date-picker input::-webkit-calendar-picker-indicator{opacity:0;width:8px}
+.date-picker:after{content:"";width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);margin-left:-12px;margin-right:2px;pointer-events:none}
+.body-panel{padding-top:18px;padding-bottom:14px}.body-panel .goal-grid{margin-top:14px}
+.body-record-details{margin-top:10px;padding-top:6px;border-color:#F0F2F6}
+.page-training .records:has(.multiline){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.page-training .record:has(.multiline){background:#fff;border:1px solid var(--border);border-radius:12px;padding:17px;align-items:flex-start}
+.page-training .record:has(.multiline)>div:first-child{min-width:0}
+.page-training .record:has(.multiline) p:first-of-type{display:inline-block;background:#FAEDF2;color:#8B3852;padding:1px 8px;border-radius:6px;font-size:11px;margin-top:7px}
+.nutrition-macros{gap:0;border:1px solid var(--border);border-radius:14px;background:#fff}
+.nutrition-macros .stat{border:0;border-right:1px solid var(--border);border-radius:0;background:transparent}
+.nutrition-macros .stat:last-child{border-right:0}
+@media(max-width:700px){
+ .brand>span{font-size:20px}.sidebar nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:4px}
+ .nav-item{width:100%;min-width:0;flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;font-size:11px;min-height:57px}
+ .nav-item svg{width:18px;height:18px}
+ .page-training .records:has(.multiline){grid-template-columns:1fr}
+ .body-chart{min-width:800px}
+ .date-picker{width:144px}.date-picker input{width:108px}
+ .body-panel{padding-top:18px;padding-bottom:12px}.body-panel .goal-grid{margin-top:18px}
+}

@@ -29,6 +29,7 @@ export default function Tracker() {
  const [recovery,setRecovery] = useState(false);
  const [tab,setTab] = useState("today");
  const [historyDays,setHistoryDays] = useState(30);
+ useEffect(()=>{window.scrollTo(0,0);},[tab]);
  const [showBodyRecords,setShowBodyRecords] = useState(false);
  const [date,setDate] = useState(localDate());
  const [data,setData] = useState<Data>(emptyData);

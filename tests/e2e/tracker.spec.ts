@@ -3,7 +3,7 @@ test("unconfigured app has explicit auth gate and isolated demo",async({page},te
  test.skip(process.env.E2E_AUTH === "1","Separate configured integration suite");
  const preview=async(name:string)=>{
   await page.evaluate(()=>document.fonts.ready.then(()=>undefined));
-  const shot=await page.screenshot({type:"jpeg",quality:55,fullPage:false});
+  const shot=await page.screenshot({type:"jpeg",quality:65,fullPage:false,animations:"disabled"});
   await testInfo.attach(name,{body:shot,contentType:"image/jpeg"});
   // Synthetic demo only: keep previews reviewable without exposing account records.
   console.log("UI_PREVIEW:"+testInfo.project.name+":"+name+":"+shot.toString("base64"));
