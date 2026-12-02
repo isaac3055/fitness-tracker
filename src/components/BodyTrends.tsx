@@ -24,7 +24,7 @@ export default function BodyTrends({data}:{data:Data}){
     const values=points.flatMap(p=>p[m.key]===null?[]:[p[m.key]!]);
     if(!values.length)return <text key={m.key} x={15+index*60} y="35" fill={m.color} fontSize="12">{m.label} 暂无</text>;
     const low=Math.min(...values),high=Math.max(...values),pad=Math.max((high-low)*0.15,1);
-    const min=Math.max(0,Math.floor(low-pad)),max=Math.ceil(high+pad);
+    const min=Math.max(0,Math.floor(low-pad)),step=Math.max(1,Math.ceil((high+pad-min)/3)),max=min+step*3;
     const y=(value:number)=>245-(value-min)/(max-min)*180;
     const axis=15+index*60;
     let path="",connected=false;
