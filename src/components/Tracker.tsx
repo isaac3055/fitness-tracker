@@ -18,7 +18,7 @@ const fields: Record<Table, Field[]> = {
  daily_energy: [{key:"logged_on",label:"日期",type:"date"},{key:"active_kcal",label:"全天活动消耗 kcal",min:0,max:15000},{key:"resting_kcal",label:"全天静息消耗 kcal",min:0,max:10000}]
 };
 const titles: Record<Table,string> = { profiles:"身体与目标设置",body_measurements:"身体记录",training_plans:"训练计划",workout_logs:"训练打卡",food_entries:"饮食记录",daily_energy:"全天能量消耗" };
-const tabs: [string,string,IconName][] = [["today","概览","home"],["training","训练计划","dumbbell"],["food","饮食记录","utensils"],["settings","设置与同步","settings"]];
+const tabs: [string,string,IconName][] = [["today","概览","home"],["training","训练计划","calendar"],["food","饮食记录","utensils"],["settings","设置与同步","settings"]];
 const defaults: Record<string,string> = { height_cm:"175",goal_weight_kg:"70",calorie_target:"2100",protein_target:"120",timezone:"Asia/Shanghai",day_of_week:"2",meal:"早餐",calories:"0",protein:"0",carbs:"0",fat:"0" };
 
 export default function Tracker() {
@@ -144,7 +144,7 @@ export default function Tracker() {
    {recovery&&<section className="panel"><h2>设置新密码</h2><form onSubmit={e=>{e.preventDefault();const password=String(new FormData(e.currentTarget).get("newPassword"));void run(async()=>{const {error}=await supabase!.auth.updateUser({password});if(error)throw error;setRecovery(false);setMessage("密码已更新");});}}><label>新密码<input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label><button className="primary" disabled={busy}>更新密码</button></form></section>}
    {tab==="today"&&<>
      <BodyTrends data={data}/>
-     <section className="panel body-panel"><div className="spread"><h2>身体数据</h2><div className="actions"><button disabled={demo||busy} onClick={()=>setEditing({table:"profiles",row:profile,scope:"body"})}>{profile?"编辑身体目标":"设置身体目标"}</button><button className="primary" disabled={demo||busy} onClick={()=>add("body_measurements")}><Icon name="plus"/>记录身体数据</button></div></div>
+     <section className="panel body-panel"><div className="spread"><h2>身体数据</h2><div className="actions"><button aria-label={profile?"编辑身体目标":"设置身体目标"} disabled={demo||busy} onClick={()=>setEditing({table:"profiles",row:profile,scope:"body"})}>{profile?"编辑目标":"设置目标"}</button><button className="primary" aria-label="记录身体数据" disabled={demo||busy} onClick={()=>add("body_measurements")}>记录数据</button></div></div>
       <div className="goal-grid" aria-label="身体目标对比">{bodyMetrics.map(m=>{const point=latestBody(history,m.key);return <GoalComparison key={m.key} title={m.title} current={point?.[m.key]??null} target={goalValue(m.goal)} unit={m.unit} note={point?"最近记录："+point.date:"尚无该项测量记录"}/>;})}</div>
       <details className="body-record-details" open={showBodyRecords} onToggle={e=>setShowBodyRecords(e.currentTarget.open)}><summary>身体记录与测量明细 <small>{data.body_measurements.length+data.health_measurements.length} 条</small><Icon name="chevron"/></summary>
       <p className="muted goal-footnote">各项使用最近一次有效记录，日期可能不同；目标由你自行设定。</p>
