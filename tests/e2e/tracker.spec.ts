@@ -1,11 +1,19 @@
 import { test, expect } from "@playwright/test";
-test("unconfigured app has explicit auth gate and isolated demo",async({page})=>{
+test("unconfigured app has explicit auth gate and isolated demo",async({page},testInfo)=>{
  test.skip(process.env.E2E_AUTH === "1","Separate configured integration suite");
+ const preview=async(name:string)=>{
+  await page.evaluate(()=>document.fonts.ready.then(()=>undefined));
+  const shot=await page.screenshot({type:"jpeg",quality:55,fullPage:false});
+  await testInfo.attach(name,{body:shot,contentType:"image/jpeg"});
+  // Synthetic demo only: keep previews reviewable without exposing account records.
+  console.log("UI_PREVIEW:"+testInfo.project.name+":"+name+":"+shot.toString("base64"));
+ };
  await page.goto("/");
  await expect(page.getByRole("heading",{name:/每一点改变/})).toBeVisible();
  await expect(page.getByRole("button",{name:"登录",exact:true})).toBeDisabled();
  await page.getByRole("button",{name:/查看演示/}).click();
  await expect(page.getByText(/所有数据均为虚构/)).toBeVisible();
+ await preview("overview");
  await expect(page.getByRole("button",{name:/数据分析/})).toHaveCount(0);
  await expect(page.locator(".workspace > section.panel").first().getByRole("heading",{name:"身体变化趋势"})).toBeVisible();
  await expect(page.locator(".workspace > section.panel").nth(1).getByRole("heading",{name:"身体数据",exact:true})).toBeVisible();
@@ -23,15 +31,18 @@ test("unconfigured app has explicit auth gate and isolated demo",async({page})=>
  await expect(page.getByRole("button",{name:/记录身体数据/})).toBeDisabled();
  await page.getByRole("button",{name:/训练计划/}).first().click();
  await expect(page.getByText("默认周一、周五休息；其余日程可自由编辑。")).toBeVisible();
+ await preview("training");
  await page.getByRole("button",{name:/饮食记录/}).first().click();
  await expect(page.locator(".workspace > section.panel").first().getByRole("heading",{name:"饮食目标对比"})).toBeVisible();
  await expect(page.getByText("示例：鸡蛋、牛奶、燕麦")).toBeVisible();
+ await preview("food");
  await page.getByRole("button",{name:/训练计划/}).first().click();
  await expect(page.getByRole("table")).toBeVisible();
  await expect(page.locator(".workspace > section.panel").last().getByRole("heading",{name:"每日热量明细"})).toBeVisible();
  await page.getByRole("button",{name:/设置与同步/}).click();
  await expect(page.getByText(/网页无法直接读取 HealthKit/)).toBeVisible();
  await expect(page.getByRole("button",{name:"导出我的数据"})).toBeDisabled();
+ await preview("settings");
  await page.getByRole("button",{name:"退出演示"}).click();
  await expect(page.getByRole("heading",{name:/每一点改变/})).toBeVisible();
 });
