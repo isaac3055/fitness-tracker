@@ -8,7 +8,8 @@ test("unconfigured app has explicit auth gate and isolated demo",async({page})=>
  await expect(page.getByText(/所有数据均为虚构/)).toBeVisible();
  await expect(page.getByRole("button",{name:/数据分析/})).toHaveCount(0);
  await expect(page.locator(".workspace > section.panel").first().getByRole("heading",{name:"体重趋势"})).toBeVisible();
- await page.getByRole("button",{name:/身体数据/,exact:false}).first().click();
+ await expect(page.getByRole("heading",{name:"身体数据",exact:true})).toBeVisible();
+ await expect(page.getByRole("navigation").getByRole("button",{name:/身体数据/})).toHaveCount(0);
  await expect(page.getByRole("button",{name:/记录身体数据/})).toBeDisabled();
  await page.getByRole("button",{name:/训练计划/}).first().click();
  await expect(page.getByText("默认周一、周五休息；其余日程可自由编辑。")).toBeVisible();
