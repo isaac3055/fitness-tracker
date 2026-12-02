@@ -54,7 +54,11 @@ struct JSONRow: Identifiable {
  }
  func request(_ path: String, method: String = "GET", body: Any? = nil, authenticated: Bool = true, prefer: String? = nil) async throws -> Data {
   guard configured,let url=URL(string:base+path) else { throw TrackerError.message("请先配置 Supabase URL 与公开客户端密钥") }
-  if authenticated { try await refreshIfNeeded() }
+  if authenticated {
+   guard let expected=session?.user.id else { throw TrackerError.message("请登录") }
+   try await refreshIfNeeded()
+   guard session?.user.id==expected else { throw TrackerError.message("账号已切换") }
+  }
   var req=URLRequest(url:url)
   req.httpMethod=method
   req.setValue(key,forHTTPHeaderField:"apikey")

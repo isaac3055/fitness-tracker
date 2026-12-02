@@ -30,11 +30,20 @@ test("registered session can manage records, persist, export and logout",async({
   }
   await route.fulfill({status:201,headers,body:""});
  });
+ await page.addInitScript(()=>{
+  const state=window as unknown as {webkit:unknown;nativeSessions:unknown[]};
+  state.nativeSessions=[];
+  state.webkit={messageHandlers:{fitnessSession:{postMessage:(value:unknown)=>state.nativeSessions.push(value)}}};
+ });
  await page.goto("/");
  await page.getByLabel("邮箱",{exact:true}).fill("fitness@example.invalid");
  await page.locator('input[name="password"]').fill("synthetic-password-123");
  await page.getByRole("button",{name:"登录",exact:true}).click();
  await expect(page.getByRole("button",{name:"退出登录"})).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>{
+  const events=(window as unknown as {nativeSessions:{session?:{user?:{id:string}}}[]}).nativeSessions;
+  return events.at(-1)?.session?.user?.id;
+ })).toBe(uid);
  // Imported active/resting energy remains precise in storage; display is integral.
  const selectedDay=await page.getByLabel("记录日期",{exact:true}).inputValue();
  const pastDay=new Date(selectedDay+"T12:00:00Z");pastDay.setUTCDate(pastDay.getUTCDate()-1);
@@ -119,6 +128,10 @@ test("registered session can manage records, persist, export and logout",async({
  expect((await download).suggestedFilename()).toBe("fitness-data.json");
  await page.getByRole("button",{name:"退出登录"}).click();
  await expect(page.getByRole("heading",{name:/每一点改变/})).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>{
+  const events=(window as unknown as {nativeSessions:{session:unknown}[]}).nativeSessions;
+  return events.at(-1)?.session;
+ })).toBeNull();
  expect(db.body_measurements[0].weight_kg).toBe(79.5);
  expect(db.food_entries).toHaveLength(0);
 });
