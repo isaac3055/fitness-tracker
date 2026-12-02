@@ -58,6 +58,7 @@ test("registered session can manage records, persist, export and logout",async({
  await expect(deficitCard.locator("strong")).toHaveText("—");
  await expect(page.getByText("尚未记录饮食，暂不计算",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:/查看每日明细/}).click();
+ await expect(page.getByRole("heading",{name:"训练计划",exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"每日热量明细"})).toBeVisible();
  const todayRow=page.getByRole("row").filter({has:page.getByRole("cell",{name:selectedDay,exact:true})});
  await expect(todayRow.getByRole("cell").nth(1)).toHaveText("600");
