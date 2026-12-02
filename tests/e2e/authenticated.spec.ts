@@ -70,7 +70,7 @@ test("registered session can manage records, persist, export and logout",async({
  await expect(page.locator("tbody tr")).toHaveCount(7);
  await page.getByLabel("显示范围").selectOption("90");
  await expect(page.locator("tbody tr")).toHaveCount(90);
- await page.getByRole("button",{name:/身体数据/}).first().click();
+ await page.getByRole("button",{name:/概览/}).first().click();
  await page.getByRole("button",{name:/记录身体数据/}).click();
  await page.getByLabel("体重 kg",{exact:true}).fill("80");
  await page.getByRole("button",{name:"保存记录"}).click();
