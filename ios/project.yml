@@ -8,9 +8,6 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
-    SUPABASE_URL: https://YOUR_PROJECT.supabase.co
-    SUPABASE_ANON_KEY: YOUR_PUBLISHABLE_KEY
-    WEB_APP_URL: https://YOUR_APP.vercel.app
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 configFiles:
   Debug: Config.xcconfig

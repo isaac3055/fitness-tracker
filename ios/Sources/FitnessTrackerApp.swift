@@ -12,8 +12,7 @@ struct RootView: View {
  @EnvironmentObject var health: HealthSync
  var body: some View {
   Group {
-   if api.session == nil { LoginView() }
-   else { HomeView().id(api.session!.user.id) }
+   HybridHome()
   }.onChange(of:api.session?.user.id) { _,newID in if newID == nil { health.stop() } }
  }
 }
