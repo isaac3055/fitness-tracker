@@ -6,6 +6,7 @@ import { displayInteger as fmt, recentDates, dailySummary, defaultPlans, emptyDa
 import { demoData } from "@/lib/demo";
 import PhotoMeal from "./PhotoMeal";
 import BodyTrends from "./BodyTrends";
+import Icon, { type IconName } from "./Icon";
 
 type Field = { key: string; label: string; type?: string; options?: string[]; optional?: boolean; min?: number; max?: number; };
 const fields: Record<Table, Field[]> = {
@@ -17,7 +18,7 @@ const fields: Record<Table, Field[]> = {
  daily_energy: [{key:"logged_on",label:"日期",type:"date"},{key:"active_kcal",label:"全天活动消耗 kcal",min:0,max:15000},{key:"resting_kcal",label:"全天静息消耗 kcal",min:0,max:10000}]
 };
 const titles: Record<Table,string> = { profiles:"身体与目标设置",body_measurements:"身体记录",training_plans:"训练计划",workout_logs:"训练打卡",food_entries:"饮食记录",daily_energy:"全天能量消耗" };
-const tabs = [["today","概览","◈"],["training","训练计划","↗"],["food","饮食记录","◌"],["settings","设置与同步","⚙"]];
+const tabs: [string,string,IconName][] = [["today","概览","home"],["training","训练计划","calendar"],["food","饮食记录","utensils"],["settings","设置与同步","settings"]];
 const defaults: Record<string,string> = { height_cm:"175",goal_weight_kg:"70",calorie_target:"2100",protein_target:"120",timezone:"Asia/Shanghai",day_of_week:"2",meal:"早餐",calories:"0",protein:"0",carbs:"0",fat:"0" };
 
 export default function Tracker() {
@@ -28,6 +29,8 @@ export default function Tracker() {
  const [recovery,setRecovery] = useState(false);
  const [tab,setTab] = useState("today");
  const [historyDays,setHistoryDays] = useState(30);
+ useEffect(()=>{window.scrollTo(0,0);},[tab]);
+ const [showBodyRecords,setShowBodyRecords] = useState(false);
  const [date,setDate] = useState(localDate());
  const [data,setData] = useState<Data>(emptyData);
  const [busy,setBusy] = useState(false);
@@ -38,7 +41,7 @@ export default function Tracker() {
    if (!supabase) { setReady(true); return; }
    supabase.auth.getSession().then(({data,error})=>{ if(error)setMessage(error.message);generation.current++;setSession(data.session);setReady(true); });
    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,current)=>{
-     generation.current++;setSession(current); setData(emptyData()); setEditing(null);
+     generation.current++;setSession(current); setData(emptyData()); setEditing(null);setShowBodyRecords(false);
      if(event==="PASSWORD_RECOVERY")setRecovery(true);
    });
    return ()=>subscription.unsubscribe();
@@ -109,7 +112,7 @@ export default function Tracker() {
  const nutritionKeys=new Set(["calorie_target","protein_target"]);
  const editFields=editing?fields[editing.table].filter(f=>editing.table!=="profiles"||!editing.scope||(editing.scope==="nutrition"?nutritionKeys.has(f.key):!nutritionKeys.has(f.key))):[];
  const shown=(table:keyof Data)=>data[table].filter(r=>!r.logged_on || r.logged_on===date);
- function add(table:Table,row?:Row){setEditing({table,row});setMessage("");}
+ function add(table:Table,row?:Row){if(table==="body_measurements")setShowBodyRecords(true);setEditing({table,row});setMessage("");}
  function list(table:Table,rows:Row[]) {
    return <div className="records">{rows.length===0?<div className="empty">还没有记录，从第一条开始吧。</div>:rows.map(row=><article className="record" key={row.id}><div>
      <strong>{String(row.name??(table==="body_measurements"?fmt(row.weight_kg)+" kg":table==="daily_energy"?"活动 "+fmt(row.active_kcal)+" · 静息 "+fmt(row.resting_kcal):"目标设置"))}</strong>
@@ -133,18 +136,21 @@ export default function Tracker() {
    {message&&<p role="status" className="notice">{message}</p>}
  </div><p className="auth-foot">你的健康记录，仅属于你。</p></main>;
  return <div className="app-shell">
-   <aside className="sidebar"><a className="brand" href="/">◈ <span>FITNESS<br/><small>TRACKER</small></span></a><p className="nav-caption">我的健康空间</p><nav>{tabs.map(([key,label,icon])=><button key={key} className={tab===key?"nav-item active":"nav-item"} onClick={()=>{setTab(key);setEditing(null);}}><span>{icon}</span>{label}</button>)}</nav><div className="sidebar-foot"><span className="avatar">{demo?"D":session?.user.email?.[0]?.toUpperCase()}</span><div><strong>{demo?"演示访客":"个人空间"}</strong><small>{demo?"虚构数据 · 只读":"数据按账号隔离"}</small></div></div></aside>
-   <main className="workspace"><header className="topbar"><span>个人健康管理 / {tabs.find(t=>t[0]===tab)?.[1]}</span><button disabled={busy} onClick={()=>run(async()=>{generation.current++;setData(emptyData());setEditing(null);if(demo){setDemo(false);return;}const {error}=await supabase!.auth.signOut();if(error)throw error;})}>退出{demo?"演示":"登录"}</button></header>
+   <aside className="sidebar"><a className="brand" href="/" aria-label="Fitness Tracker 首页"><span>FITNESS<br/>TRACKER</span></a><nav>{tabs.map(([key,label,icon])=><button key={key} className={tab===key?"nav-item active":"nav-item"} onClick={()=>{setTab(key);setEditing(null);}}><Icon name={icon}/>{label}</button>)}</nav><div className="sidebar-foot"><span className="avatar"><Icon name="user"/></span><div><strong>{demo?"演示访客":"我的账户"}</strong><small>{demo?"虚构数据 · 只读":"数据按账号隔离"}</small></div></div></aside>
+   <main className={"workspace page-"+tab}><header className="topbar"><span>个人健康管理 / {tabs.find(t=>t[0]===tab)?.[1]}</span><button disabled={busy} onClick={()=>run(async()=>{generation.current++;setData(emptyData());setEditing(null);if(demo){setDemo(false);return;}const {error}=await supabase!.auth.signOut();if(error)throw error;})}>退出{demo?"演示":"登录"}</button></header>
    {demo&&<div className="demo-banner">演示模式 · 所有数据均为虚构，仅供体验界面，无法保存或同步。</div>}
-   <div className="page-heading"><div><span className="eyebrow">MAKE PROGRESS, EVERY DAY</span><h1>{tabs.find(t=>t[0]===tab)?.[1]}</h1><p className="muted">照顾好自己，从记录今天开始。</p></div><label className="date-picker">记录日期<input aria-label="记录日期" type="date" value={date} onChange={e=>setDate(e.target.value||localDate())}/></label></div>
+   <div className="page-heading"><div><h1>{tabs.find(t=>t[0]===tab)?.[1]}</h1><p className="muted heading-note">坚持记录，慢慢变好的自己！</p></div><label className="date-picker"><Icon name="calendar"/><span className="sr-only">记录日期</span><input aria-label="记录日期" type="date" value={date} onChange={e=>setDate(e.target.value||localDate())}/></label></div>
    {message&&<div role="status" className="notice">{message}</div>}
    {recovery&&<section className="panel"><h2>设置新密码</h2><form onSubmit={e=>{e.preventDefault();const password=String(new FormData(e.currentTarget).get("newPassword"));void run(async()=>{const {error}=await supabase!.auth.updateUser({password});if(error)throw error;setRecovery(false);setMessage("密码已更新");});}}><label>新密码<input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label><button className="primary" disabled={busy}>更新密码</button></form></section>}
    {tab==="today"&&<>
      <BodyTrends data={data}/>
-     <section className="panel"><div className="spread"><h2>身体数据</h2><div className="actions"><button disabled={demo||busy} onClick={()=>setEditing({table:"profiles",row:profile,scope:"body"})}>{profile?"编辑身体目标":"设置身体目标"}</button><button className="primary" disabled={demo||busy} onClick={()=>add("body_measurements")}>＋ 记录身体数据</button></div></div>
+     <section className="panel body-panel"><div className="spread"><h2>身体数据</h2><div className="actions"><button aria-label={profile?"编辑身体目标":"设置身体目标"} disabled={demo||busy} onClick={()=>setEditing({table:"profiles",row:profile,scope:"body"})}>{profile?"编辑目标":"设置目标"}</button><button className="primary" aria-label="记录身体数据" disabled={demo||busy} onClick={()=>add("body_measurements")}>记录数据</button></div></div>
       <div className="goal-grid" aria-label="身体目标对比">{bodyMetrics.map(m=>{const point=latestBody(history,m.key);return <GoalComparison key={m.key} title={m.title} current={point?.[m.key]??null} target={goalValue(m.goal)} unit={m.unit} note={point?"最近记录："+point.date:"尚无该项测量记录"}/>;})}</div>
-      <p className="muted goal-footnote">各项使用最近一次有效记录，日期可能不同；目标由你自行设定。</p><h3>手动记录</h3>{list("body_measurements",[...data.body_measurements].sort((a,b)=>String(b.logged_on).localeCompare(String(a.logged_on))))}<h3>Apple Health 测量</h3>{data.health_measurements.length?data.health_measurements.map(r=><p key={r.id}>{String(r.logged_on)} · {r.weight_kg!=null?fmt(r.weight_kg)+" kg":""} {r.body_fat_percent!=null?"体脂 "+fmt(r.body_fat_percent)+"%":""}</p>):<p className="muted">尚未从 iPhone 同步测量。</p>}</section>
-     <div className="stat-grid overview-energy"><Stat label="今日摄入" value={summary.intakeRecorded?summary.intake:"—"} unit="kcal" note={summary.intakeRecorded?(profile?"目标 "+fmt(profile.calorie_target)+" kcal":"先设置个人目标"):"尚未记录饮食"}/><Stat label="全天总消耗" value={summary.expenditure??"—"} unit="kcal" note="活动 + 静息 · 截至同步时刻"/><Stat label="热量差额" value={summary.deficit??"—"} unit="kcal" note={!summary.intakeRecorded?"尚未记录饮食，暂不计算":summary.expenditure===null?"消耗数据不完整":"总消耗 − 已记录摄入；正数为缺口"}/></div>
+      <details className="body-record-details" open={showBodyRecords} onToggle={e=>setShowBodyRecords(e.currentTarget.open)}><summary>身体记录与测量明细 <small>{data.body_measurements.length+data.health_measurements.length} 条</small><Icon name="chevron"/></summary>
+      <p className="muted goal-footnote">各项使用最近一次有效记录，日期可能不同；目标由你自行设定。</p>
+      <h3>手动记录</h3>{list("body_measurements",[...data.body_measurements].sort((a,b)=>String(b.logged_on).localeCompare(String(a.logged_on))))}
+      <h3>Apple Health 测量</h3>{data.health_measurements.length?data.health_measurements.map(r=><p key={r.id}>{String(r.logged_on)} · {r.weight_kg!=null?fmt(r.weight_kg)+" kg":""} {r.body_fat_percent!=null?"体脂 "+fmt(r.body_fat_percent)+"%":""}</p>):<p className="muted">尚未从 iPhone 同步测量。</p>}</details></section>
+     <div className="stat-grid overview-energy"><Stat icon="flame" label="今日摄入" value={summary.intakeRecorded?summary.intake:"—"} unit="kcal" note={summary.intakeRecorded?(profile?"目标 "+fmt(profile.calorie_target)+" kcal":"先设置个人目标"):"尚未记录饮食"}/><Stat icon="activity" label="全天总消耗" value={summary.expenditure??"—"} unit="kcal" note="活动 + 静息 · 截至同步时刻"/><Stat icon="balance" label="热量差额" value={summary.deficit??"—"} unit="kcal" note={!summary.intakeRecorded?"尚未记录饮食，暂不计算":summary.expenditure===null?"消耗数据不完整":"总消耗 − 已记录摄入；正数为缺口"}/></div>
      <section className="panel energy-breakdown" aria-label="消耗分项">
       <div className="spread"><h2>消耗分项 · {date}</h2><button onClick={()=>setTab("training")}>查看每日明细 ↗</button></div>
       <div className="energy-components"><p><span>活动消耗（对照红环）</span><strong>{fmt(summary.active)} <small>kcal</small></strong></p><p><span>静息消耗</span><strong>{fmt(summary.resting)} <small>kcal</small></strong></p></div>
@@ -153,7 +159,7 @@ export default function Tracker() {
      </section>
 
    </>}
-   {tab==="training"&&<><section className="panel"><div className="spread"><h2>每周训练计划</h2><div className="actions"><button disabled={demo||busy||data.training_plans.length>0} onClick={()=>run(async()=>{const {error}=await supabase!.from("training_plans").insert(defaultPlans.map(p=>({...p,user_id:session!.user.id})));if(error)throw error;await load();})}>载入默认计划</button><button className="primary" disabled={demo||busy} onClick={()=>add("training_plans")}>＋ 添加计划</button></div></div><p className="muted">默认周一、周五休息；其余日程可自由编辑。</p>{list("training_plans",[...data.training_plans].sort((a,b)=>Number(a.day_of_week)-Number(b.day_of_week)))}</section><section className="panel"><div className="spread"><h2>当日训练打卡</h2><button disabled={demo||busy} onClick={()=>add("workout_logs")}>＋ 记录训练</button></div>{list("workout_logs",shown("workout_logs"))}<h3>Apple Health 训练</h3>{shown("health_workouts").map(r=><p key={r.id}>类型 {String(r.activity_type)} · {fmt(r.duration_minutes)} min · {fmt(r.calories)} kcal</p>)}<p className="muted">手动打卡与 Apple Health 训练分别显示；两者均不会重复增加全天消耗。</p></section><section className="panel">
+   {tab==="training"&&<><section className="panel"><div className="spread"><h2>每周训练计划</h2><div className="actions"><button disabled={demo||busy||data.training_plans.length>0} onClick={()=>run(async()=>{const {error}=await supabase!.from("training_plans").insert(defaultPlans.map(p=>({...p,user_id:session!.user.id})));if(error)throw error;await load();})}>载入默认计划</button><button className="primary" disabled={demo||busy} onClick={()=>add("training_plans")}><Icon name="plus"/>添加计划</button></div></div><p className="muted">默认周一、周五休息；其余日程可自由编辑。</p>{list("training_plans",[...data.training_plans].sort((a,b)=>Number(a.day_of_week)-Number(b.day_of_week)))}</section><section className="panel"><div className="spread"><h2>当日训练打卡</h2><button disabled={demo||busy} onClick={()=>add("workout_logs")}><Icon name="plus"/>记录训练</button></div>{list("workout_logs",shown("workout_logs"))}<h3>Apple Health 训练</h3>{shown("health_workouts").map(r=><p key={r.id}>类型 {String(r.activity_type)} · {fmt(r.duration_minutes)} min · {fmt(r.calories)} kcal</p>)}<p className="muted">手动打卡与 Apple Health 训练分别显示；两者均不会重复增加全天消耗。</p></section><section className="panel">
     <div className="spread"><h2>每日热量明细</h2><label className="history-range">显示范围<select value={historyDays} onChange={e=>setHistoryDays(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>最近 {n} 天</option>)}</select></label></div>
     <p className="muted">截至 {date}，按日期从新到旧排列。活动消耗可与同日红色活动圆环对照。</p>
     <div className="table-scroll"><table><thead><tr><th>日期</th><th>活动 kcal</th><th>静息 kcal</th><th>总消耗 kcal</th><th>摄入 kcal</th><th>差额 kcal</th><th>蛋白质 g</th><th>来源</th></tr></thead><tbody>{recentDates(date,historyDays).map(day=>{
@@ -167,26 +173,26 @@ export default function Tracker() {
      <div className="goal-grid nutrition-goals"><GoalComparison title="热量摄入" current={summary.intakeRecorded?summary.intake:null} target={goalValue("calorie_target")} unit="kcal" note={date+" · 已记录摄入"} feedback={intakeFeedback("calories",summary.intakeRecorded?summary.intake:null,goalValue("calorie_target"))}/>
      <GoalComparison title="蛋白质摄入" current={summary.intakeRecorded?summary.protein:null} target={goalValue("protein_target")} unit="g" note={date+" · 已记录摄入"} feedback={intakeFeedback("protein",summary.intakeRecorded?summary.protein:null,goalValue("protein_target"))}/></div>
      <p className="muted goal-footnote">反馈仅对照你设定的目标与所选日期已保存的饮食，未记录不等于未摄入。热量的 90%–110% 作为“接近目标”的显示范围，不代表医学评估。</p>
-    </section><div className="stat-grid nutrition-macros"><Stat label="碳水化合物" value={fmt(shown("food_entries").reduce((s,r)=>s+Number(r.carbs),0))} unit="g"/><Stat label="脂肪" value={fmt(shown("food_entries").reduce((s,r)=>s+Number(r.fat),0))} unit="g"/></div><section className="panel"><div className="spread"><h2>今天吃了什么</h2><button className="primary" disabled={demo||busy} onClick={()=>add("food_entries")}>＋ 记录饮食</button></div><p className="muted">可手动填写，或使用下方照片估算。保存前请检查份量与营养数据。</p>{list("food_entries",shown("food_entries"))}</section>{!demo&&!editing&&<PhotoMeal key={session?.user.id+date} onUse={draft=>{setMessage("");setEditing({table:"food_entries",draft});}}/>}</>}
+    </section><div className="stat-grid nutrition-macros"><Stat label="碳水化合物" value={fmt(shown("food_entries").reduce((s,r)=>s+Number(r.carbs),0))} unit="g"/><Stat label="脂肪" value={fmt(shown("food_entries").reduce((s,r)=>s+Number(r.fat),0))} unit="g"/></div><section className="panel"><div className="spread"><h2>今天吃了什么</h2><button className="primary" disabled={demo||busy} onClick={()=>add("food_entries")}><Icon name="plus"/>记录饮食</button></div><p className="muted">可手动填写，或使用下方照片估算。保存前请检查份量与营养数据。</p>{list("food_entries",shown("food_entries"))}</section>{!demo&&!editing&&<PhotoMeal key={session?.user.id+date} onUse={draft=>{setMessage("");setEditing({table:"food_entries",draft});}}/>}</>}
 
-   {tab==="settings"&&<><section className="panel"><span className="eyebrow">APPLE HEALTH</span><h2>在 iPhone 上授权，一处查看健康记录。</h2><p>使用配套 iOS App 登录同一账号，授权后主动同步。网页无法直接读取 HealthKit。</p><p>同步范围：活动与静息能量、步数、运动时长与类型、心率、体重和体脂。腰围手动记录。</p><button disabled={busy} onClick={()=>run(load)}>刷新同步数据</button><p className="muted">最近同步：{data.health_daily.length?new Date(Math.max(...data.health_daily.map(r=>new Date(String(r.synced_at)).getTime()))).toLocaleString():"尚未同步"}。拒绝读取权限时系统可能返回空数据，不能据此判断授权状态。</p></section><section className="panel"><h2>数据与隐私</h2><p>支持导出全部记录与删除账号。账号删除会同时删除全部健康记录，无法恢复。</p><div className="actions"><button disabled={demo||busy} onClick={()=>{const json=JSON.stringify(data,null,2);const native=(window as unknown as {webkit?:{messageHandlers?:{fitnessExport?:{postMessage:(value:string)=>void}}}}).webkit?.messageHandlers?.fitnessExport;if(native){native.postMessage(json);return;}const blob=new Blob([json],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fitness-data.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>导出我的数据</button><button className="danger" disabled={demo||busy} onClick={()=>{if(window.prompt("此操作永久删除账号及全部记录。输入 DELETE 确认")!=="DELETE")return;void run(async()=>{const {error}=await supabase!.rpc("delete_my_account");if(error)throw error;await supabase!.auth.signOut({scope:"local"});setSession(null);setData(emptyData());});}}>删除账号与全部数据</button></div></section></>}
+   {tab==="settings"&&<><section className="panel sync-panel"><span className="section-symbol"><Icon name="sync"/></span><span className="eyebrow">APPLE HEALTH</span><h2>在 iPhone 上授权，一处查看健康记录。</h2><p>使用配套 iOS App 登录同一账号，授权后主动同步。网页无法直接读取 HealthKit。</p><p>同步范围：活动与静息能量、步数、运动时长与类型、心率、体重和体脂。腰围手动记录。</p><button disabled={busy} onClick={()=>run(load)}>刷新同步数据</button><p className="muted">最近同步：{data.health_daily.length?new Date(Math.max(...data.health_daily.map(r=>new Date(String(r.synced_at)).getTime()))).toLocaleString():"尚未同步"}。拒绝读取权限时系统可能返回空数据，不能据此判断授权状态。</p></section><section className="panel privacy-panel"><span className="section-symbol"><Icon name="shield"/></span><h2>数据与隐私</h2><p>支持导出全部记录与删除账号。账号删除会同时删除全部健康记录，无法恢复。</p><div className="actions"><button disabled={demo||busy} onClick={()=>{const json=JSON.stringify(data,null,2);const native=(window as unknown as {webkit?:{messageHandlers?:{fitnessExport?:{postMessage:(value:string)=>void}}}}).webkit?.messageHandlers?.fitnessExport;if(native){native.postMessage(json);return;}const blob=new Blob([json],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fitness-data.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>导出我的数据</button><button className="danger" disabled={demo||busy} onClick={()=>{if(window.prompt("此操作永久删除账号及全部记录。输入 DELETE 确认")!=="DELETE")return;void run(async()=>{const {error}=await supabase!.rpc("delete_my_account");if(error)throw error;await supabase!.auth.signOut({scope:"local"});setSession(null);setData(emptyData());});}}>删除账号与全部数据</button></div></section></>}
    {editing&&!demo&&<div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-label={titles[editing.table]}><div className="spread"><h2>{editing.row?"编辑":"添加"}{titles[editing.table]}</h2><button aria-label="关闭编辑" disabled={busy} onClick={()=>setEditing(null)}>✕</button></div><form key={editing.table+(editing.row?.id??"new")} onSubmit={e=>{e.preventDefault();const form=new FormData(e.currentTarget);void run(()=>save(form));}}><div className="form-grid">{editFields.map(field=><label key={field.key}>{field.label}{field.optional?"（可选）":""}{field.options?<select name={field.key} defaultValue={String((editing.row??editing.draft)?.[field.key]??defaults[field.key]??"")}>{field.options.map(o=><option key={o}>{o}</option>)}</select>:field.type==="textarea"?<textarea name={field.key} required maxLength={4000} defaultValue={String((editing.row??editing.draft)?.[field.key]??"")}/>:<input name={field.key} type={field.type??"number"} step={field.key==="day_of_week"?"1":"any"} min={field.min} max={field.max} required={!field.optional} maxLength={field.type==="text"?100:undefined} defaultValue={String((editing.row??editing.draft)?.[field.key]??(field.type==="date"?date:defaults[field.key]??""))}/>}</label>)}</div><div className="actions"><button className="primary" disabled={busy}>{busy?"保存中…":"保存记录"}</button><button type="button" disabled={busy} onClick={()=>setEditing(null)}>取消</button></div>{message&&<p role="status" className="notice">{message}</p>}</form></section></div>}
    <footer>FITNESS TRACKER V1.0 · 按自己的节奏，持续向前。</footer></main>
  </div>;
 }
-function Stat({label,value,unit,note}:{label:string;value:string|number;unit:string;note?:string}) {
- return <article className="stat"><span>{label}</span><div><strong>{fmt(value)}</strong><small>{unit}</small></div>{note&&<p>{note}</p>}</article>;
+function Stat({label,value,unit,note,icon}:{label:string;value:string|number;unit:string;note?:string;icon?:IconName}) {
+ return <article className={"stat"+(icon==="balance"?" balance-stat":"")}><span className="stat-label">{icon&&<Icon name={icon}/>}<span>{label}</span></span><div><strong>{fmt(value)}</strong><small>{unit}</small></div>{note&&<p>{note}</p>}</article>;
 }
 
 function GoalComparison({title,current,target,unit,note,feedback}:{title:string;current:number|null;target:number|null;unit:string;note:string;feedback?:{tone:string;text:string}}) {
  const delta=current!==null&&target!==null?current-target:null;
  const difference=delta===null?(target===null?"尚未设置目标":"尚无记录"):
   delta===0?"与目标一致":(delta>0?"高于目标 ":"低于目标 ")+(Math.abs(delta)<1?"不足 1":fmt(Math.abs(delta)))+" "+unit;
- return <article className="goal-card" aria-label={title+"目标对比"}>
-  <h3>{title}</h3>
-  <dl><div><dt>{feedback?"已记录":"最新"}</dt><dd>{fmt(current)} <small>{unit}</small></dd></div>
-   <div><dt>目标</dt><dd>{fmt(target)} <small>{unit}</small></dd></div></dl>
-  <p className="goal-difference">{difference}</p><p className="muted">{note}</p>
-  {feedback&&<p className={"goal-feedback "+feedback.tone}><span>{feedback.tone==="positive"?"✓ ":feedback.tone==="caution"?"提示：":"待完善："}</span>{feedback.text}</p>}
+ return <article className={"goal-card"+(!feedback?" body-goal":"")} aria-label={title+"目标对比"}>
+  <h3><Icon name={title==="体重"?"scale":title==="腰围"?"ruler":title==="体脂率"?"percent":title==="热量摄入"?"flame":"utensils"}/>{title}</h3>
+  {feedback?<><dl><div><dt>已记录</dt><dd>{fmt(current)} <small>{unit}</small></dd></div><div><dt>目标</dt><dd>{fmt(target)} <small>{unit}</small></dd></div></dl>
+   <p className="goal-difference">{difference}</p><p className="muted">{note}</p>
+   <p className={"goal-feedback "+feedback.tone}><span>{feedback.tone==="positive"?"✓ ":feedback.tone==="caution"?"提示：":"待完善："}</span>{feedback.text}</p></>:
+   <><div className="body-current"><strong>{fmt(current)}</strong><small>{unit}</small></div><p className="body-target">目标：{fmt(target)} {unit}</p><p className="sr-only">{difference}；{note}</p></>}
  </article>;
 }

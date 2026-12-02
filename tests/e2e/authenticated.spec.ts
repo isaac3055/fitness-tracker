@@ -85,6 +85,11 @@ test("registered session can manage records, persist, export and logout",async({
  await page.getByLabel("体脂 %（可选）",{exact:true}).fill("24");
  await page.getByRole("button",{name:"保存记录"}).click();
  await expect(bodyPanel.locator(".records").getByText("80 kg",{exact:true})).toBeVisible();
+ const disclosure=bodyPanel.locator(".body-record-details");
+ await disclosure.locator("summary").click();
+ await expect(bodyPanel.locator(".records").getByText("80 kg",{exact:true})).toBeHidden();
+ await disclosure.locator("summary").click();
+ await expect(bodyPanel.locator(".records").getByText("80 kg",{exact:true})).toBeVisible();
  await bodyPanel.getByRole("button",{name:"编辑",exact:true}).click();
  await page.getByLabel("体重 kg",{exact:true}).fill("79.5");
  await page.getByRole("button",{name:"保存记录"}).click();
