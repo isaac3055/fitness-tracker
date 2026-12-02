@@ -4,6 +4,8 @@ const number = (min: number, max: number) => z.coerce.number().finite().min(min)
 export const schemas = {
   profiles: z.object({
     height_cm: number(50, 250), goal_weight_kg: number(20, 400),
+    goal_waist_cm: z.preprocess(v => v === "" || v === undefined ? null : v, number(20, 250).nullable()),
+    goal_body_fat_percent: z.preprocess(v => v === "" || v === undefined ? null : v, number(1, 75).nullable()),
     calorie_target: number(500, 10000), protein_target: number(0, 500),
     timezone: z.string().refine(v => { try { new Intl.DateTimeFormat("en", {timeZone:v}); return true; } catch { return false; } }, "请输入有效时区")
   }),
@@ -99,4 +101,39 @@ export function recentDates(end:string,count:number):string[] {
   return Array.from({length:count},(_,i)=>{
     const d=new Date(date);d.setUTCDate(d.getUTCDate()-i);return d.toISOString().slice(0,10);
   });
+}
+
+export type BodyMetric = "weight_kg" | "waist_cm" | "body_fat_percent";
+export type BodyPoint = { date:string; weight_kg:number|null; waist_cm:number|null; body_fat_percent:number|null };
+export function bodyHistory(data:Data):BodyPoint[] {
+  const byDay=new Map<string,BodyPoint>();
+  const accept=(row:Row)=>{
+    const date=String(row.logged_on);
+    if(!dateSchema.safeParse(date).success)return;
+    const point=byDay.get(date)??{date,weight_kg:null,waist_cm:null,body_fat_percent:null};
+    for(const key of ["weight_kg","waist_cm","body_fat_percent"] as const){
+      const raw=row[key];
+      if(raw!==null&&raw!==undefined&&raw!==""&&Number.isFinite(Number(raw)))point[key]=Number(raw);
+    }
+    byDay.set(date,point);
+  };
+  for(const row of [...data.health_measurements].sort((a,b)=>String(a.measured_at).localeCompare(String(b.measured_at))||a.id.localeCompare(b.id)))accept(row);
+  // Manual non-empty fields override imports for that date, independently per metric.
+  for(const row of data.body_measurements)accept(row);
+  return [...byDay.values()].filter(p=>p.weight_kg!==null||p.waist_cm!==null||p.body_fat_percent!==null).sort((a,b)=>a.date.localeCompare(b.date));
+}
+export function latestBody(history:BodyPoint[],metric:BodyMetric){
+  return [...history].reverse().find(p=>p[metric]!==null)??null;
+}
+export function intakeFeedback(kind:"calories"|"protein",current:number|null,target:number|null){
+  if(current===null)return {tone:"neutral",text:"尚未记录饮食，记录后再查看反馈。"};
+  if(target===null||!Number.isFinite(target)||target<=0)return {tone:"neutral",text:"尚未设置有效目标，请先设置饮食目标。"};
+  const ratio=current/target;
+  if(kind==="calories"){
+    if(ratio<0.9)return {tone:"caution",text:"已记录摄入低于目标，请确认是否记全，并按计划安排后续饮食。"};
+    if(ratio<=1.1)return {tone:"positive",text:"已记录摄入接近目标，继续保持规律记录。"};
+    return {tone:"caution",text:"已记录摄入超过目标，可复盘份量；无需用不吃下一餐补偿。"};
+  }
+  if(ratio<1)return {tone:"caution",text:"已记录蛋白质尚未达到目标，可在后续饮食中安排蛋白质食物。"};
+  return {tone:"positive",text:"已记录蛋白质达到目标，无需为了更高数值继续追加。"};
 }

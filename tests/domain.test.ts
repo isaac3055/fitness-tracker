@@ -1,6 +1,6 @@
 import { demoData } from "../src/lib/demo";
 import { describe, it, expect, vi } from "vitest";
-import { displayInteger,recentDates,schemas, emptyData, dailySummary, energyBalance, localDate, dayOfWeek, weightTrend, defaultPlans } from "../src/lib/domain";
+import { bodyHistory, latestBody, intakeFeedback, displayInteger,recentDates,schemas, emptyData, dailySummary, energyBalance, localDate, dayOfWeek, weightTrend, defaultPlans } from "../src/lib/domain";
 describe("energy accounting",()=>{
  it("does not add workout calories twice",()=>{
   const d=emptyData();
@@ -84,4 +84,42 @@ it("keeps demo data on the profile day when Shanghai is already tomorrow",()=>{
   expect(dailySummary(demo,day)).toMatchObject({intake:520,active:450,resting:1500});
   expect(demo.body_measurements.at(-1)?.logged_on).toBe(day);
  }finally{vi.useRealTimers();}
+});
+
+describe("body metrics and separated goals",()=>{
+ it("merges same-day imported metrics independently and keeps missing values missing",()=>{
+  const d=emptyData();
+  d.health_measurements=[
+   {id:"weight-2",logged_on:"2026-01-01",measured_at:"2026-01-01T12:00:00Z",weight_kg:82},
+   {id:"weight-1",logged_on:"2026-01-01",measured_at:"2026-01-01T08:00:00Z",weight_kg:83},
+   {id:"fat",logged_on:"2026-01-01",measured_at:"2026-01-01T10:00:00Z",body_fat_percent:24},
+   {id:"fat-2",logged_on:"2026-01-03",measured_at:"2026-01-03T10:00:00Z",body_fat_percent:23}
+  ];
+  d.body_measurements=[{id:"manual",logged_on:"2026-01-01",weight_kg:81.5,waist_cm:88,body_fat_percent:null}];
+  const history=bodyHistory(d);
+  expect(history).toEqual([
+   {date:"2026-01-01",weight_kg:81.5,waist_cm:88,body_fat_percent:24},
+   {date:"2026-01-03",weight_kg:null,waist_cm:null,body_fat_percent:23}
+  ]);
+  expect(latestBody(history,"weight_kg")?.date).toBe("2026-01-01");
+  expect(latestBody(history,"body_fat_percent")?.date).toBe("2026-01-03");
+  expect(latestBody([],"waist_cm")).toBeNull();
+ });
+ it("allows optional goals and validates their ranges without losing precision",()=>{
+  const base={height_cm:175,goal_weight_kg:75,calorie_target:2100,protein_target:120,timezone:"Asia/Shanghai"};
+  expect(schemas.profiles.parse({...base,goal_waist_cm:"",goal_body_fat_percent:""}).goal_waist_cm).toBeNull();
+  expect(schemas.profiles.parse({...base,goal_waist_cm:83.5,goal_body_fat_percent:21.5})).toMatchObject({goal_waist_cm:83.5,goal_body_fat_percent:21.5});
+  expect(schemas.profiles.safeParse({...base,goal_waist_cm:0}).success).toBe(false);
+  expect(schemas.profiles.safeParse({...base,goal_body_fat_percent:101}).success).toBe(false);
+ });
+ it("does not reward missing/low calorie intake or invent protein targets",()=>{
+  expect(intakeFeedback("calories",null,2000).tone).toBe("neutral");
+  expect(intakeFeedback("calories",0,2000).tone).toBe("caution");
+  expect(intakeFeedback("calories",1800,2000).tone).toBe("positive");
+  expect(intakeFeedback("calories",2200,2000).tone).toBe("positive");
+  expect(intakeFeedback("calories",2201,2000).tone).toBe("caution");
+  expect(intakeFeedback("protein",80,100).tone).toBe("caution");
+  expect(intakeFeedback("protein",100,100).tone).toBe("positive");
+  expect(intakeFeedback("protein",100,0).tone).toBe("neutral");
+ });
 });
