@@ -19,3 +19,21 @@
 .energy-components span{font-size:13px;color:var(--muted)}.energy-components strong{font-size:25px;font-weight:500}.energy-components small{font-size:12px}
 .energy-breakdown>.muted{font-size:12px;margin:14px 0 0}
 @media(max-width:700px){.energy-components{grid-template-columns:1fr}.history-range{width:100%;justify-content:space-between}}
+
+/* Body trends and separated goals */
+.trend-heading{align-items:flex-start}.trend-options{display:flex;gap:7px;flex-wrap:wrap}
+.trend-options button{display:flex;gap:7px;align-items:center;padding:7px 12px;opacity:.55}
+.trend-options button[aria-pressed="true"]{opacity:1;background:#edf6f0;border-color:#9ac4b3}
+.trend-options button span{width:8px;height:8px;border-radius:50%}
+.chart-note{font-size:12px;margin:10px 0}.body-chart-scroll{overflow-x:auto}
+.body-chart{display:block;width:100%;min-width:600px;height:auto}.trend-data{margin-top:8px}
+.trend-data summary{cursor:pointer;color:var(--green);font-size:12px}
+.body-trends .empty{min-height:160px;display:grid;place-items:center}
+.goal-grid[aria-label="身体目标对比"]{margin-bottom:16px}
+.overview-energy{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nutrition-goals,.nutrition-macros{grid-template-columns:repeat(2,minmax(0,1fr))}
+.goal-card .goal-feedback{padding:10px;border-radius:8px;margin-top:12px;line-height:1.7}
+.goal-feedback.positive{color:#126147;background:#e1f0e7}
+.goal-feedback.caution{color:#80551a;background:#fbf1df}
+.goal-feedback.neutral{color:#5d7066;background:#eaf0ec}
+@media(max-width:700px){.trend-options{width:100%}.trend-options button{flex:1;justify-content:center}.nutrition-goals{grid-template-columns:1fr}.overview-energy{grid-template-columns:repeat(2,minmax(0,1fr))}}

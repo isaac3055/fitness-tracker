@@ -72,6 +72,12 @@ jobs:
         run: psql -h localhost -U postgres -d fitness_test -v ON_ERROR_STOP=1 -f supabase/migrations/202611260001_initial.sql
       - name: Apply photo quota migration
         run: psql -h localhost -U postgres -d fitness_test -v ON_ERROR_STOP=1 -f supabase/migrations/202611260002_meal_photo_quota.sql
+      - name: Apply optional body goals migration (idempotent)
+        run: |
+          psql -h localhost -U postgres -d fitness_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612020001_body_goals.sql
+          psql -h localhost -U postgres -d fitness_test -v ON_ERROR_STOP=1 -f supabase/migrations/202612020001_body_goals.sql
+      - name: Verify body goal validation and tenant isolation
+        run: psql -h localhost -U postgres -d fitness_test -v ON_ERROR_STOP=1 -f supabase/tests/body_goals.sql
       - name: Verify photo quota permissions and limits
         run: psql -h localhost -U postgres -d fitness_test -v ON_ERROR_STOP=1 -f supabase/tests/meal_photo_quota.sql
       - name: Verify tenant isolation, deletion and sync idempotency
