@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, supabase } from "@/lib/supabase";
-import { displayInteger as fmt, recentDates, dailySummary, dayOfWeek, defaultPlans, emptyData, localDate, schemas, weightTrend, type Data, type Row, type Table } from "@/lib/domain";
+import { displayInteger as fmt, recentDates, dailySummary, defaultPlans, emptyData, localDate, schemas, weightTrend, type Data, type Row, type Table } from "@/lib/domain";
 import { demoData } from "@/lib/demo";
 import PhotoMeal from "./PhotoMeal";
 
@@ -103,7 +103,6 @@ export default function Tracker() {
  const summary=dailySummary(data,date);
  const trend=weightTrend(data);
  const latest=trend.at(-1);
- const selectedPlans=data.training_plans.filter(p=>Number(p.day_of_week)===dayOfWeek(date));
  const shown=(table:keyof Data)=>data[table].filter(r=>!r.logged_on || r.logged_on===date);
  function add(table:Table,row?:Row){setEditing({table,row});setMessage("");}
  function list(table:Table,rows:Row[]) {
@@ -160,8 +159,6 @@ export default function Tracker() {
       </div>
       <p className="muted goal-footnote">{profile?<>身高 {fmt(profile.height_cm)} cm · 时区 {String(profile.timezone)}。 </>:"先设置目标，即可查看差额。 "}营养数据仅统计所选日期已保存的饮食；体重采用最近一次记录。目标由你自行设定。</p>
      </section>
-     <section className="panel dark"><span className="eyebrow">TODAY'S PLAN</span><h2>{selectedPlans.length?"今天，向目标靠近一步":"今天，给身体一点恢复时间"}</h2>{selectedPlans.map(p=><p key={p.id}>{String(p.name)}</p>)}<p>周一、周五为默认休息日。计划可按自己的节奏修改。</p><button onClick={()=>setTab("training")}>打开训练计划 →</button></section>
-     <section className="panel"><div className="spread"><h2>营养与活动</h2><button disabled={demo||busy} onClick={()=>add("daily_energy",shown("daily_energy")[0])}>填写全天消耗</button></div><p>步数 {fmt(summary.steps)}</p><p className="muted">全天消耗 = 静息 + 活动。训练热量不重复累加；Apple Health 数据优先于手动消耗。当天数据可能尚未完整。</p></section>
    <section className="panel"><div className="spread"><h2>身体数据</h2><button className="primary" disabled={demo||busy} onClick={()=>add("body_measurements")}>＋ 记录身体数据</button></div><h3>手动记录</h3>{list("body_measurements",[...data.body_measurements].sort((a,b)=>String(b.logged_on).localeCompare(String(a.logged_on))))}<h3>Apple Health 测量</h3>{data.health_measurements.length?data.health_measurements.map(r=><p key={r.id}>{String(r.logged_on)} · {r.weight_kg!=null?fmt(r.weight_kg)+" kg":""} {r.body_fat_percent!=null?"体脂 "+fmt(r.body_fat_percent)+"%":""}</p>):<p className="muted">尚未从 iPhone 同步测量。</p>}</section></>}
    {tab==="training"&&<><section className="panel"><div className="spread"><h2>每周训练计划</h2><div className="actions"><button disabled={demo||busy||data.training_plans.length>0} onClick={()=>run(async()=>{const {error}=await supabase!.from("training_plans").insert(defaultPlans.map(p=>({...p,user_id:session!.user.id})));if(error)throw error;await load();})}>载入默认计划</button><button className="primary" disabled={demo||busy} onClick={()=>add("training_plans")}>＋ 添加计划</button></div></div><p className="muted">默认周一、周五休息；其余日程可自由编辑。</p>{list("training_plans",[...data.training_plans].sort((a,b)=>Number(a.day_of_week)-Number(b.day_of_week)))}</section><section className="panel"><div className="spread"><h2>当日训练打卡</h2><button disabled={demo||busy} onClick={()=>add("workout_logs")}>＋ 记录训练</button></div>{list("workout_logs",shown("workout_logs"))}<h3>Apple Health 训练</h3>{shown("health_workouts").map(r=><p key={r.id}>类型 {String(r.activity_type)} · {fmt(r.duration_minutes)} min · {fmt(r.calories)} kcal</p>)}<p className="muted">手动打卡与 Apple Health 训练分别显示；两者均不会重复增加全天消耗。</p></section><section className="panel">
     <div className="spread"><h2>每日热量明细</h2><label className="history-range">显示范围<select value={historyDays} onChange={e=>setHistoryDays(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>最近 {n} 天</option>)}</select></label></div>
